@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario de adviento</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{--night:#14202e;--pine:#1f4d3f;--berry:#a3243b;--gold:#e8b04a;--snow:#f6f3ee;--ink:#14202e}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(120% 80% at 50% 0%,#1d3347 0%,var(--night) 60%);color:var(--snow);font-family:"Fraunces",Georgia,serif;min-height:100vh;padding:28px 16px 48px}
+header{text-align:center;max-width:560px;margin:0 auto 26px}
+h1{font-size:clamp(2rem,7vw,3rem);margin:0 0 8px;font-weight:700;line-height:1.1}
+header p{margin:0;font-style:italic;opacity:.8;line-height:1.5}
+.grid{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(6,1fr);gap:14px}}
+.door{position:relative;aspect-ratio:1;border:0;border-radius:10px;cursor:pointer;color:var(--snow);font:700 1.5rem "Fraunces",Georgia,serif;background:var(--pine);overflow:hidden;transition:transform .15s}
+.door:nth-child(3n+2){background:var(--berry)}
+.door:nth-child(3n){background:#2a3f63}
+.door::before,.door::after{content:"";position:absolute;background:var(--gold);opacity:.9}
+.door::before{left:0;right:0;top:50%;height:6px;transform:translateY(-50%)}
+.door::after{top:0;bottom:0;left:50%;width:6px;transform:translateX(-50%)}
+.door span{position:relative;z-index:1;background:var(--night);border:2px solid var(--gold);border-radius:50%;width:2.1em;height:2.1em;display:grid;place-items:center;font-size:.85em}
+.door{display:grid;place-items:center}
+.door:hover:not(.locked){transform:translateY(-3px)}
+.door.locked{filter:saturate(.35) brightness(.7);cursor:not-allowed}
+.door.open::before,.door.open::after{display:none}
+.door.open{background:var(--snow);color:var(--ink)}
+.door.open span{background:transparent;border-color:var(--berry);font-size:1.3em}
+.door:focus-visible,.close:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.door.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--gold);color:var(--ink);padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;font-weight:700;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+dialog{border:0;border-radius:16px;background:var(--snow);color:var(--ink);max-width:min(420px,92vw);width:100%;padding:30px 26px;text-align:center}
+dialog::backdrop{background:rgba(10,16,24,.75)}
+dialog[open]{animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.emoji{font-size:3rem;line-height:1}
+.kind{margin:10px 0 0;color:var(--berry);font-style:italic}
+dialog h2{margin:6px 0 12px;font-size:1.5rem}
+dialog p.msg{margin:0;line-height:1.6;font-size:1.1rem}
+.close{margin-top:22px;background:var(--pine);color:var(--snow);border:0;border-radius:99px;padding:10px 26px;font:700 1rem "Fraunces",Georgia,serif;cursor:pointer}
+footer{text-align:center;margin-top:30px;opacity:.6;font-style:italic;font-size:.9rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo"></h1>
+  <p id="sub"></p>
+</header>
+<main class="grid" id="grid"></main>
+<footer id="foot"></footer>
+<div class="toast" id="toast" role="status"></div>
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="emoji" id="de"></div>
+  <p class="kind" id="dk"></p>
+  <h2 id="dt"></h2>
+  <p class="msg" id="dm"></p>
+  <button class="close" id="dc">Cerrar</button>
+</dialog>
+
+<script>
+/* ====== PERSONALIZA AQUÍ ====== */
+const NOMBRE = "Vero";      // cómo la llamas
+const FIRMA  = "Con cariño, Alexis (y Dembe)";   // pie de página
+const YEAR   = 2026;           // año del calendario
+/* Tipos: "frase" (💌), "premio" (🎁), "plan" (✨). Edita título y texto de cada día. */
+const DIAS = [
+ ["frase","Empieza la cuenta atrás","Veinticuatro días, veinticuatro sorpresas y una sola persona que se las merece. Dembe ya está de acuerdo."],
+ ["premio","Vale por chocolate negro","Una tableta entera para ti. Y a Dembe ni un trocito, que el chocolate le sienta fatal."],
+ ["plan","Ruta con Dembe","Elegimos un sendero nuevo y salimos los tres. Tú decides cuál."],
+ ["frase","Contigo","Contigo hasta una caminata bajo la lluvia se convierte en un buen plan."],
+ ["premio","Vale por una clase de baile en casa","El salón se convierte en pista. Salsa o bachata, tú pones la canción."],
+ ["plan","Playlist de baile","Hacemos juntos una lista de salsa y bachata para todas las fiestas."],
+ ["frase","Lo que admiro","Admiro cómo le das una segunda vida a un mueble que otros darían por perdido."],
+ ["premio","Vale por un mueble","Vamos juntos a buscar un mueble viejo para restaurar. El material lo pongo yo."],
+ ["plan","Tarde de restauración","Hoy lijamos, pintamos o barnizamos lo que tú quieras. Yo hago de ayudante."],
+ ["frase","Dembe opina","Dembe me ha dicho que eres su persona favorita. No le he llevado la contraria."],
+ ["premio","Vale por un desayuno en la cama","Con café y un poco de chocolate negro, claro."],
+ ["plan","Amanecer en el monte","Salimos temprano a caminar y ver amanecer. Yo llevo el termo."],
+ ["frase","Gracias","Gracias por convertir cada plan, grande o pequeño, en una experiencia."],
+ ["premio","Vale por una noche de baile","Salimos a bailar salsa o bachata. Tú diriges, yo sigo."],
+ ["plan","Chocolate caliente","Chocolate negro derretido, manta y peli. Hoy toca noche de sofá."],
+ ["frase","Mi deseo","Mi deseo para este año: más rutas, más baile y más muebles rescatados juntos."],
+ ["premio","Vale por una tarde sin tareas","Hoy no haces nada de casa. Me encargo yo de todo."],
+ ["plan","Decoramos juntos","Decoramos la casa para Navidad con tu toque de siempre. Tú mandas."],
+ ["frase","Orgulloso","Estoy orgulloso de ti, de lo que haces con tus manos y de cómo cuidas a los tuyos."],
+ ["premio","Vale por una escapada","Un fin de semana en plena naturaleza, con Dembe incluido. Elegimos el destino juntos."],
+ ["plan","Foto de los tres","Nos hacemos una foto con Dembe en un sitio bonito y la imprimimos para enmarcarla."],
+ ["frase","Casi es Navidad","Faltan pocos días y ya tengo claro mi mejor regalo: estar contigo."],
+ ["premio","Vale por lo que quieras","Pídeme un plan, un favor o un deseo. Dentro de lo razonable."],
+ ["frase","Feliz Navidad, "+NOMBRE,"Gracias por cada ruta, cada baile y cada experiencia de este año. Vamos a por muchas más."]
+];
+const TIPO = {frase:["💌","Una frase para ti"],premio:["🎁","Un premio"],plan:["✨","Un plan"]};
+/* ====== FIN ====== */
+
+const $ = id => document.getElementById(id);
+const test = new URLSearchParams(location.search).has("test");
+let abiertos = [];
+try { abiertos = JSON.parse(localStorage.getItem("adviento-"+YEAR) || "[]"); } catch(e) {}
+const guardar = () => { try { localStorage.setItem("adviento-"+YEAR, JSON.stringify(abiertos)); } catch(e) {} };
+
+$("titulo").textContent = "24 días para ti, " + NOMBRE;
+$("sub").textContent = "Cada día de diciembre se abre una sorpresa nueva.";
+$("foot").textContent = FIRMA;
+
+const puede = d => test || new Date() >= new Date(YEAR, 11, d);
+let toastT;
+function aviso(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2200); }
+
+function pintar(btn,d){
+  const hecho = abiertos.includes(d);
+  btn.classList.toggle("open",hecho);
+  btn.classList.toggle("locked",!puede(d));
+  btn.innerHTML = "<span>"+(hecho?TIPO[DIAS[d-1][0]][0]:d)+"</span>";
+  btn.setAttribute("aria-label","Día "+d+(puede(d)?(hecho?", abierto":""):", bloqueado"));
+}
+
+DIAS.forEach((_,i)=>{
+  const d=i+1, b=document.createElement("button");
+  b.className="door"; pintar(b,d);
+  b.onclick=()=>{
+    if(!puede(d)){ b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); aviso("Aún no: se abre el "+d+" de diciembre"); return; }
+    const [t,titulo,msg]=DIAS[i], [em,etq]=TIPO[t];
+    $("de").textContent=em; $("dk").textContent="Día "+d+": "+etq.toLowerCase();
+    $("dt").textContent=titulo; $("dm").textContent=msg;
+    $("dlg").showModal();
+    if(!abiertos.includes(d)){ abiertos.push(d); guardar(); }
+    pintar(b,d);
+  };
+  $("grid").appendChild(b);
+});
+$("dc").onclick=()=>$("dlg").close();
+$("dlg").addEventListener("click",e=>{ if(e.target===$("dlg")) $("dlg").close(); });
+</script>
+</body>
+</html>
